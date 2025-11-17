@@ -3,5 +3,6 @@
 *.DS_Store
 outputs/
 sg2im-models/
-env/
+venv/
 datasets/
+.env

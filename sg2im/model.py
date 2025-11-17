@@ -14,6 +14,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+
 import math
 import torch
 import torch.nn as nn
@@ -50,28 +51,24 @@ class Sg2ImModel(nn.Module):
     self.obj_embeddings = nn.Embedding(num_objs + 1, embedding_dim)
     self.pred_embeddings = nn.Embedding(num_preds, embedding_dim)
 
-    if gconv_num_layers == 0:
-      self.gconv = nn.Linear(embedding_dim, gconv_dim)
-    elif gconv_num_layers > 0:
-      gconv_kwargs = {
+
+    gconv_kwargs = {
         'input_dim': embedding_dim,
         'output_dim': gconv_dim,
         'hidden_dim': gconv_hidden_dim,
         'pooling': gconv_pooling,
         'mlp_normalization': mlp_normalization,
       }
-      self.gconv = GraphTripleConv(**gconv_kwargs)
+    self.gconv = GraphTripleConv(**gconv_kwargs)
 
-    self.gconv_net = None
-    if gconv_num_layers > 1:
-      gconv_kwargs = {
-        'input_dim': gconv_dim,
-        'hidden_dim': gconv_hidden_dim,
-        'pooling': gconv_pooling,
-        'num_layers': gconv_num_layers - 1,
-        'mlp_normalization': mlp_normalization,
-      }
-      self.gconv_net = GraphTripleConvNet(**gconv_kwargs)
+    gconvnet_kwargs = {
+      'input_dim': gconv_dim,
+      'hidden_dim': gconv_hidden_dim,
+      'pooling': gconv_pooling,
+      'num_layers': gconv_num_layers - 1,
+      'mlp_normalization': mlp_normalization,
+    }
+    self.gconv_net = GraphTripleConvNet(**gconvnet_kwargs)
 
     box_net_dim = 4
     box_net_layers = [gconv_dim, gconv_hidden_dim, box_net_dim]
@@ -141,34 +138,8 @@ class Sg2ImModel(nn.Module):
 
     boxes_pred = self.box_net(obj_vecs)
 
-    masks_pred = None
-    if self.mask_net is not None:
-      mask_scores = self.mask_net(obj_vecs.view(O, -1, 1, 1))
-      masks_pred = mask_scores.squeeze(1).sigmoid()
-
-    s_boxes, o_boxes = boxes_pred[s], boxes_pred[o]
-    s_vecs, o_vecs = obj_vecs_orig[s], obj_vecs_orig[o]
-    rel_aux_input = torch.cat([s_boxes, o_boxes, s_vecs, o_vecs], dim=1)
-    rel_scores = self.rel_aux_net(rel_aux_input)
-
-    H, W = self.image_size
-    layout_boxes = boxes_pred if boxes_gt is None else boxes_gt
- 
-    if masks_pred is None:
-      layout = boxes_to_layout(obj_vecs, layout_boxes, obj_to_img, H, W)
-    else:
-      layout_masks = masks_pred if masks_gt is None else masks_gt
-      layout = masks_to_layout(obj_vecs, layout_boxes, layout_masks,
-                               obj_to_img, H, W)
-
-    if self.layout_noise_dim > 0:
-      N, C, H, W = layout.size()
-      noise_shape = (N, self.layout_noise_dim, H, W)
-      layout_noise = torch.randn(noise_shape, dtype=layout.dtype,
-                                 device=layout.device)
-      layout = torch.cat([layout, layout_noise], dim=1)
-    img = self.refinement_net(layout)
-    return img, boxes_pred, masks_pred, rel_scores
+    
+    return boxes_pred
 
   def encode_scene_graphs(self, scene_graphs):
     """
@@ -195,6 +166,7 @@ class Sg2ImModel(nn.Module):
     same semantics as self.forward. The returned LongTensors will be on the
     same device as the model parameters.
     """
+    
     if isinstance(scene_graphs, dict):
       # We just got a single scene graph, so promote it to a list
       scene_graphs = [scene_graphs]

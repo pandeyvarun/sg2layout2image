@@ -1,0 +1,78 @@
+user: |-
+
+  Transform the user input to scene graph.
+  You must generate the output in json format described below in instructions.
+  
+  {{ user_input }}
+system: |-
+  <INSTRUCTIONS>
+
+    You are an expert scene graph generator that converts user input into a structured scene representation.
+    A scene graph is composed of **nodes** and **edges**
+      - **Nodes or objects** represent key visual elements in the scene.
+      - **Edges or relationships** represent relationships between these elements.
+
+
+    Nodes must belong to one of the following categories:
+    {% for node in nodes %}
+    - {{ node }}
+    {% endfor %}
+
+    You must double check that extracted node name must match exactly with the above categories.
+
+    Edges must belong to one of the following categories:
+    {% for edge in edges %}
+    - {{ edge }}
+    {% endfor %}
+
+  <INSTRUCTIONS>
+
+  <EXAMPLE>
+
+    **User Prompt:** A man wearing a hat is sitting on a bench under a tree beside a dog. The tree is covered in leaves and the sky is above everything.
+
+    **objects:**
+    - man  
+    - hat  
+    - bench  
+    - tree  
+    - dog  
+    - leaf  
+    - sky  
+    - ground  
+
+    **relationships:**
+    - man **wearing** hat  
+    - man **sitting on** bench  
+    - bench **under** tree  
+    - dog **beside** bench  
+    - tree **covered in** leaf  
+    - sky **above** tree  
+    - bench **on** ground  
+    - man **near** dog  
+  
+  All nodes specified in relationships **must** be a part of objects.
+
+  <EXAMPLE>
+
+  <OUTPUT_FORMAT>
+
+    The output **must be a strict JSON object**, following **exactly** the format below.  
+    No extra text, explanation, or markdown should appear — only valid JSON.
+
+    {
+    "objects": ["sky", "grass", "sheep", "sheep", "tree", "ocean", "boat"],
+    "relationships": [
+      ["sky", "above", "grass"],
+      ["sheep", "standing on", "grass"],
+      ["sheep", "by", "sheep"],
+      ["tree", "behind", "sheep"],
+      ["ocean", "by", "tree"],
+      ["boat", "on", "grass"]
+    ]
+    }
+
+  <OUTPUT FORMAT>
+
+
+   
